@@ -84,3 +84,125 @@ los implemente ya :)
 
 ## Ejercicio 8
 No, no van a mostrar los mismos resultados. Por un lado el hijo imprimira 1,2,3 mientras que el padre imprime 0,0,0. Esto pasa debido a que al hacer fork los contextos de estos dos procesos son distintos, el hijo recive una copia independiente del espacio de memoria del padre. Ambos arrancan con dato en 0 pero el hijo modifica su valor haciendo que se imprima 1,2,3. Cuando el padre ejecuta, para el padre el dato sigue siendo 0 (sin importar si su hijo ejecuto o no) y este al no modificarlo imprime 3 veces el número 0.
+
+# Comunicacion entre procesos
+
+## Ejercicio 11
+a)
+```C
+int main(){
+
+    int pidChild = fork();
+
+    if(pidChild < 0){
+        perror("Error al crear a Hijo");
+        return EXIT_FAILURE;
+    }
+
+    if (pidChild == 0){
+        // codigo hijo
+        printf("soy hijo fui creado");
+        while(1){
+            int dadmsg = brecieve(getppid());
+            dadmsg++;
+            printf("Hijo envía a Padre el valor %d,\n", dadmsg);
+            bsend(getppid(), dadmsg);
+        }
+
+    } else {
+        // codigo padre
+        int msg = 0;
+        while(1){
+            printf("Padre envía a Hijo el valor %d,\n", msg);
+            bsend(pidChild, msg);
+            msg = brecieve(pidChild);
+            msg++;
+        }
+        
+    }
+
+
+    return EXIT_SUCCESS;
+}
+```
+b)
+```C
+int main(){
+
+    int pidChild1 = fork();
+
+    if(pidChild1 < 0){
+        perror("Error al crear a Hijo");
+        return EXIT_FAILURE;
+    }
+
+    if (pidChild1 == 0){
+        // codigo hijo1
+        pid_t brotherPid = brecieve(getppid());
+        int i = 0;
+        while(i < 50){
+            int msg = brecieve(getppid());
+            msg++;
+            printf("Hijo_1 envía a Hijo_2 el valor %d,\n", msg);
+            bsend(brotherPid, msg);
+            i++;
+        }
+
+    } else {
+        int pidChild2 = fork();
+
+        if(pidChild2 < 0){
+            perror("Error al crear a Hijo");
+            return EXIT_FAILURE;
+        }
+
+        if(pidChild2 == 0){
+            // codigo hijo 2
+            pid_t brotherPid = brecieve(getppid());
+            int i = 0; 
+            while(i < 50){
+                int msg = brecieve(brotherPid);
+                msg++;
+                printf("Hijo_2 envía a Padre el valor %d,\n", msg);
+                bsend(getppid(), msg);
+                i++;
+            }
+        }
+
+
+        // codigo padre
+        int msg = 0;
+        bsend(pidChild1, pidChild2); // asi conoce el pid del hermano
+        bsend(pidChild2, pidChild1);
+        int i = 0; 
+        while(i < 50){
+            printf("Padre envía a Hijo el valor %d,\n", msg);
+            bsend(pidChild1, msg);
+            msg = brecieve(pidChild2);
+            msg++;
+            i++
+        }
+        
+    }
+
+
+    return EXIT_SUCCESS;
+}
+```
+
+## Ejercicio 12
+El problema aca es que la funciones brecieve y bsend son bloquenates, por lo cual proceso izquierda va a quedar bloqueado hasta que el proceso derecha reciva su msg, ahora, el proceso derecha va a ejecutar el computo costoso, y despues va a hacer brecieve donde ahi recibe el msg, por lo cual nunca se va a llegar a ejecutar a tiempo el computo muy dificil 1, el proceso derecha obtiene el resultado de computo muy dificil 2 y el 0
+
+una secuencia probable es: 
+
+Tiempo    Procesador 1                  Procesador 2
+  1       bsend(0) → bloqueado          cómputo_2
+  2       bloqueado                     cómputo_2
+  3       bloqueado                     breceive(0)
+  4       cómputo_1                     ...
+  5       cómputo_1                     ...
+  6       cómputo_1                     ...
+
+b) el cambio podria ser de que las funciones brecieve y bsend no sean bloqueantes
+
+## Ejercicio 13

@@ -4,24 +4,23 @@
 #include <sys/wait.h>
 #include <signal.h>
 
+volatile int pongsig = 0;
+volatile int pingsig = 0;
+
+
 void manejador_sigusr1(int sig) {
-    pid_t pid = getpid();
-    char mensaje[100];
-    int len = snprintf(mensaje, sizeof(mensaje), "Pong! mi pid es: %d\n", (int) pid);
-    write(STDOUT_FILENO, mensaje, len);
-    kill(getppid(), SIGUSR2);
+    pongsig = 1;
 }
 
 void manejador_sigusr2(int sig) {
-    //pid_t pid = getpid();
-    //char mensaje[100];
-    //int len = snprintf(mensaje, sizeof(mensaje), "Ping! mi pid es: %d\n", (int) pid);
-    //write(STDOUT_FILENO, mensaje, len);
+    pingsig = 1;
 }
+
 
 int main(void){
 
     pid_t pidOrZero = fork();
+
 
     if (pidOrZero < 0){
         perror("Error al crear al hijo");
@@ -29,42 +28,49 @@ int main(void){
     }
 
     if (pidOrZero == 0){
+        
+        // cambio el handler
         if (signal(SIGUSR1, manejador_sigusr1) == SIG_ERR) {
             perror("Error al registrar la señal con signal");
             return EXIT_FAILURE;
         }
     
         // ======== codigo hijo pong ===
+        pongsig = 0;
         while(1){
-            pause();
+            if (!pongsig){
+                pause();
+            } 
+            printf("Pong!, mi pid es: %d \n", getpid());
+            fflush(stdout);
+            pongsig = 0;
+            kill(getppid(), SIGUSR2);
         }
         
     }
-    // codigo padre ping
+
+    sleep(1); // asi el hijo se crea 
+
+    
+    // cambio el handler
     if (signal(SIGUSR2, manejador_sigusr2) == SIG_ERR) {
             perror("Error al registrar la señal con signal");
             return EXIT_FAILURE;
         }
 
+    // codigo padre ping
     int hacer = 1;
     while (hacer){
         int pingpongs = 0;
-
-        sigset_t bloqueadas;
-        sigset_t espera;
-        sigemptyset(&bloqueadas);
-        sigaddset(&bloqueadas, SIGUSR2);
-        sigprocmask(SIG_BLOCK, &bloqueadas, NULL);
-
-        sigemptyset(&espera);
-
-       
+        pingsig = 0;
         while (pingpongs < 3) {
-            printf("Ping!, mi pid es %d\n", getpid());
+            printf("Ping!, mi pid es %d \n", getpid());
+            fflush(stdout);
             kill(pidOrZero, SIGUSR1);
-
-            sigsuspend(&espera);
-
+            if (!pingsig){
+                pause();
+            } 
+            pingsig = 0;
             pingpongs++;
         }
 
@@ -72,9 +78,9 @@ int main(void){
         fflush(stdout);
         char msg = getchar();
         if(msg == 'n'){
-            printf("\n");
             hacer = 0;
         }
+        printf("\n");
     }
 
     kill(pidOrZero,SIGKILL);

@@ -195,14 +195,53 @@ El problema aca es que la funciones brecieve y bsend son bloquenates, por lo cua
 
 una secuencia probable es: 
 
-Tiempo    Procesador 1                  Procesador 2
-  1       bsend(0) → bloqueado          cómputo_2
-  2       bloqueado                     cómputo_2
-  3       bloqueado                     breceive(0)
-  4       cómputo_1                     ...
-  5       cómputo_1                     ...
-  6       cómputo_1                     ...
+| Tiempo  |  Procesador 1 | Procesador 2 |
+|---------|---------------|--------------|
+|  1 |  bsend(0) → bloqueado | cómputo_2|
+|  2 |  bloqueado            |cómputo_2|
+|  3 |  bloqueado            |  breceive(0)|
+|  4 |  cómputo_1            | ...|
+|  5 |  cómputo_1            | ...|
+|  6 |  cómputo_1            |  ... |
 
 b) el cambio podria ser de que las funciones brecieve y bsend no sean bloqueantes
 
 ## Ejercicio 13
+```C
+int result;
+void proceso_izquierda() {
+    result = 0;
+    while (true) {
+        bool colamsg = send(pid_derecha, &result);
+        if(!colamsg){
+            // que espere un segundo y vuelva a intentar 
+            sleep(1)
+            continue; 
+        }
+        result = cómputo_muy_difícil_1();
+        }
+    }
+
+void proceso_derecha() {
+    while(true) {
+        result = cómputo_muy_difícil_2();
+        int left_result;
+        bool colamsg = false
+        while(!colamsg){
+            // si no recibio algo todavia que lo espere
+            colamsg = breceive(pid_izquierda, &left_result);
+            sleep(1);
+        }
+        printf("%s %s", left_result, result);
+    }
+}
+```
+b) la capacidad de la cola deberia de ser lo suficientemente grande para guardar el envio de mensajes mientras se computa computo muy dificil 2, si A = tiempo de cómputo_muy_difícil_1 y B = tiempo de cómputo_muy_difícil_2 seria B/A porque quiero saber cuantos resultados de B puedo enviar en lo que demora A
+
+## Ejercicio 14
+todo
+## Ejercicio 15
+[Ver `Ejercicio 15`](ejercicio15.c)
+
+## Ejercicio 16
+[Ver `Ejercicio 16`](ejercicio16.c)

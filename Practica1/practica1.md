@@ -313,3 +313,8 @@ void ejecutarHijo (int i, int pipes[][2]) {
     return 0;
 }
 ```
+
+## Ejercicio 18
+[Ver `Ejercicio 18`](ejercicio18.c), no terminado
+
+## Ejercicio 19

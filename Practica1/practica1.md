@@ -245,3 +245,71 @@ todo
 
 ## Ejercicio 16
 [Ver `Ejercicio 16`](ejercicio16.c)
+
+## Ejercicio 17
+```C
+enum{READ, WRITE};
+
+volatile int terminoCalular = 0; // Aunque sea global los subprocesos tienen en su propio contexto esta variable diferenrt
+
+void handlerTERMINO(int sig){
+    terminoCalular = 1;
+}
+
+void ejecutarHijo (int i, int pipes[][2]) {
+    // podria crear un pipe nieto a hijo asi me notifica el resutlado;
+    int pipenieto[2];
+    pipe(pipenieto);
+
+    // cerrar los extremos de los pipes no usados del padre? (de 0 a n-1 el padre escribe, de n a 2n-1 el padre lee) y el write al pipe nieto
+
+    // leo mi numero dado
+    int numeroDado;
+    read(pipes[i][READ], &numeroDado, sizeof(numeroDado));
+
+    // resultado y variable que nos da el padre en cada consulta
+    int consultaPadre = 0;
+    int resultado;
+
+    // cambio el handler de SIGUSR1, esta senal va a notificar que termino de calcular el resultado 
+    signal(SIGUSR1, handlerTERMINO);
+
+    //crear hijo
+    int pid = fork();
+    if (pid < 0){
+        perror("error a crear el hijo");
+        return EXIT_FAILURE
+    }
+    if( pid == 0){
+        // cierro lo no usado del pipenieto
+        close(pipenieto[READ]);
+
+        // codigo hijo (nieto para el proceso padre)
+        int resultado = calcular(numeroDado);
+
+        // envia senal y escribe en el pipe el resultado
+        write(pipenieto[WRITE], &resultado, sizeof(resultado));
+        kill(getppid(), SIGUSR1);
+
+        exit(EXIT_SUCCESS)
+    }
+    // codigo 
+
+    while(!terminoCalular){
+        // responder al padre que todavia no termino de calcular
+        read(pipes[i][READ], &consultaPadre, sizeof(consultaPadre)); 
+        write(pipes[N+i][WRITE], &consultaPadre, sizeof(consultaPadre));
+    }
+
+    // Nitero termino, leo el resultado que calculo 
+    read(pipenieto[READ], &resultado, sizeof(resultado));
+
+    // termino de calcular informar al padre que termino, su numero y resultado
+    write(pipes[N+i][WRITE], &terminoCalular, sizeof(terminoCalular));
+    write(pipes[N+i][WRITE], &numeroDado, sizeof(numeroDado));
+    write(pipes[N+i][WTRITE], &resultado, sizeof(resultado));
+
+
+    return 0;
+}
+```

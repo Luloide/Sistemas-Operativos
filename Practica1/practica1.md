@@ -317,4 +317,16 @@ void ejecutarHijo (int i, int pipes[][2]) {
 ## Ejercicio 18
 [Ver `Ejercicio 18`](ejercicio18.c), no terminado
 
+# Sockets
 ## Ejercicio 19
+- ver [codigo servidor](ejercicio19/server.c)
+- ver [codigo cliente](ejercicio19/cliente.c)
+
+para correrlo hay que complilar los dos con
+```
+gcc server.c -o ./server
+gcc cliente.c -o ./cliente
+```
+y después en una terminal correr `./server` y en otra terminal distinta correr `./cliente`
+
+## Ejercicio 20

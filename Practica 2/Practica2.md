@@ -77,3 +77,24 @@ p5 = 14 -5 = 9
 
 
 c) En general el que tiene menor waiting time promedio y menor turnaround es SJF 
+
+# Ejercicio 7
+a)
+- waiting time = (0 + 3 + 4 + 8 + 10+ 15)/5 = 8
+- turnarround = (3 + 4 + 8 + 10+ 15 + 20)/5 = 12
+
+b) es srtf ya que cuendo llega un proceso con menor rafaja de cpu lo pone a ejecutar y desaloja el mas costoso esto pasa con p2
+
+# Ejercicio 8
+![alt text](image-5.png)
+- waiting time = (0 + 0 + 9 + 9)/4 = 4.5
+- turnaround = (1+ 10 + 10 + 19)/4 = 10
+
+queda igual que RCFS porque el quantum es 10 y para SJF queda igual por los ordenes de llegada (y por no ser preemtive)
+
+# Ejercicio 9
+
+# Ejercicio 10
+a)
+![alt text](image-6.png)
+b)

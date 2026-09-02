@@ -65,7 +65,9 @@ c) no... (COMPLETAR!)
 ![alt text](image-4.png)
 (quantum de 1 unidad de tiempo, ordenados por el número de proceso)
 por proceso:
+
 WT = turnarround - rafaga de cpu
+
 p1 = 19 - 10 = 9
 p2 = 2 -1 = 1
 p3 = 7 - 2 = 5
@@ -98,3 +100,60 @@ queda igual que RCFS porque el quantum es 10 y para SJF queda igual por los orde
 a)
 ![alt text](image-6.png)
 b)
+
+turnaround = instante que termina - instante que llega
+
+turnarround por proceso:
+- p1 = 7 - 0 = 7
+- p2 = 6 - 0 = 6
+- p3 = 15 - 0 = 15
+- p1 = 20 - 10 = 10
+
+waiting time = turnaround - rafaga de cpu
+
+waiting time por proceso:
+- p1 = 7 - 4 = 3
+- p2 = 6 - 3 = 3
+- p3 = 15 - 8 = 7
+- p1 = 10 - 5 = 5
+
+entonces:
+
+- waiting time promedio = (3+3+7+5)/4 = 4.5
+- turnaround promeddio = (7+6+15+10)/4 = 9.5
+
+# Ejercicio 11
+Un algoritmo de esas caracteristicas favoreceria por un lado a los procesos que realizan muchas E/S ya que estos son los que tienden a estar mas tiempo bloqueados y por ende usan menos la cpu. Al mismo tiempo, no dejaria a los procesos intensivos en CPU en starvation, ya que como toma en cuenta solo el pasado reciente, si ese proceso no fue ejecutado dentro de ese pasado reciente lo tiene que hacer eventualemte si o si porque el algoritmo a medida que pase el tiempo le va a asignar mas prioridad.
+
+# Ejercicio 12 
+![alt text](image-7.png)
+
+turnaround por proceso
+- p1 = 12 - 0 = 12
+- p2 = 3 - 2 = 1
+- p3 = 7 - 0 = 7
+- p4 = 10 - 8 = 2
+- p5 = 16 - 13 = 3
+
+turnaround promedio = (12 + 1 + 7 + 2 + 3)/5 = 5
+
+waiting time por proceso:
+- p1 = 12 - 3 = 9
+- p2 = 1 - 1 = 0 
+- p3 = 7 - 6 = 1
+- p4 = 2 - 2 = 0
+- p5 = 3 - 3 = 0
+
+waiting time promedio: 10/5 = 2
+
+# Ejercicio 13
+a) FIFO: desfavorece a los trabajos mas cortos porque si llego primero un proceso con una rafaga de cpu mas larga va a tardar en ejecutarse los mas cortos (convoy effect)
+
+b) Round Robin: no explicitamente los desfavorece pero una sutil desventaja es que pueden no ejecutarse todo de una el proceso aunque sea corto si el quantum es mas chico que la rafaga de cpu del proceso
+
+c) Multilevel feedback queue: este algoritmo favorece a los procesos con rafaga de cpu mas corta porque en teoria les asigna una cola de mayor prioridad si el proceso es corto.
+
+# Ejercicio 14
+Para este caso lo mejor es Round Robin, ya que la perjudicial que puede traer FCFS es que si llegan primero los procesos de procesamientos de datos, los cuales segun el enunciado son intensiivos en CPU, los trabajos interactivos estarian esperando mucho a que terminen los procesos de datos, haciendo que incremente el throughput. Con RR nos aseguramos de que (con un quantum adecuado) podamos ejecutar de manera balanceada los procesos interactivos y de datos
+
+// chequear

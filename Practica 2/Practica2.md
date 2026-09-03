@@ -157,3 +157,49 @@ c) Multilevel feedback queue: este algoritmo favorece a los procesos con rafaga 
 Para este caso lo mejor es Round Robin, ya que la perjudicial que puede traer FCFS es que si llegan primero los procesos de procesamientos de datos, los cuales segun el enunciado son intensiivos en CPU, los trabajos interactivos estarian esperando mucho a que terminen los procesos de datos, haciendo que incremente el throughput. Con RR nos aseguramos de que (con un quantum adecuado) podamos ejecutar de manera balanceada los procesos interactivos y de datos
 
 // chequear
+
+# Ejercicio 15
+El seriógrafo se compone de los siguientes procesos 
+- **Tipo A** uno que genera las imágenes digitales a partir de los valores resultantes al irradiar al paciente (mas intensivo en CPU)
+- **Tipo B** uno que responde a los botones de ajuste de brillo y contraste (mas intensivo en I/O)
+- **Tipo C** uno que responde a los botones de ajuste de zoom (mas instensivo en I/O)
+
+Propongo hacer una multilevel queue, donde:
+- la cola con mayor prioridad va a tener procesos de tipo B y C
+  - esta cola va a usar el algoritmo Round Robin
+- la cola de menor prioridad va a tener proceos del tipo A
+  - tambien usara FCFS
+
+Mi idea es que como se quiere que la edicion sea en vivio el sistema debe de responder de manera rapida a los botones de brillo, contraste y zoom por eso los pongo como mayor prioridad. En esta cola uso RR porque quiero repartir el uso de la CPU de manera equitativa entre estos procesos, asi puedo antenderlos de manera rapida.
+
+Por otro lado, quiero ir generando imagenes aprovechando cuando los procesos B y C estan bloqueados (que al ser intensivos en E/S van a soler estarlo). por eso pongo a los procesos del tipo A en una cola de prioridad mas baja. uso FCFS ya que solo va a haber un solo proceso en esa cola.
+
+Podría a tener starvation?: Sí, si siempre hay procesos del tipo B y C en la cola de prioridad mas alta, pero yo diria que es poco probable ya que estos procesos son intensivos en E/S por lo cual tienden a estar bloqueados esperando a sus respectivos botones.
+
+# Ejercicio 16
+El sistema de vigilancia tiene los siguientes tipos de procesos:
+- **Tipo A** Modulos de procesamiento de video
+  - leen el stream de video desde una camara
+  - corren algoritmo de deteccion de objetos
+  - pertisten las secuencias de video en discos del servidor (osea escriben en disco)
+  - **se quiere evitar situaciones de schedulig poco justas para este**
+- **Tipo B** Modulo alarma
+  - gestionan la activacion de la alarma
+  - **se quiere garantizar que se cumplan antes de un deadline.**
+- **Tipo C** Compresores de video
+  - Corren algoritmos de compresion para bajar el size de los videos grabados durante el dia.
+  - **Estos procesos son lanzados en la noche, cuando la carga de procesos de tipo A es muy baja y en forma de rafagas de corta duracion**
+
+Propongo hacer una Multilevel Feedback Queue, donde:
+- la cola de prioridad 0 contiene procesos del tipo B
+  - corre como algorimto de scheduling EDF
+- la cola de prioridad 1 contiene procesos del tipo A (con aging)
+  - corre como algorimto de scheduling RR 
+- la cola de prioridad 2 contiene procesos del tipo C (con aging)
+  - corre como algorimto de scheduling RR
+
+Pongo a los procesos del tipo B en la cola de prioridad 0 porque quiero garantizarme de que cumplan su deadline y que se active la alarma. Uso EDF para que cumplan con su respectiva deadline. Si no hiciera esto podria pasar de que se queden esperando en una cola de prioridad mas baja haciendo de que pierdan su deadline.
+
+A los procesos de Tipo A, los pongo en la cola de prioridad 1, porque, en el caso en el cual no se haya activado una alarma, quiero que estos sean los que se esten ejecutando. Podria haber startvation?, no, porque al usar aging, eventualmente van a subir su prioridad haciendo que se ejecuten.
+
+Los procesos del Tipo C los pongo en la cola de menor prioridad ya que como dice el enunciado estos van a correr de noche cuando la actividad de los procesos del tipo A es muy baja, lo cual esto (+ el aging) me garantiza a que lleguen a ejecutarse eventualmente en la noche (osea podria haber starvation, no, porque tiene aging), corro RR para que todos los procesos de este tipo tengan la posibilidad de ejecutarse.

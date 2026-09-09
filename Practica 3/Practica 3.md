@@ -94,14 +94,170 @@ mutex.signal();
 if (count < i){
     barrera.wait(); // hasta aca deberian espeprar hasta i-1
 }
-
+P();
 if(count > n){
     barrera.signal();
 }
 
-// molinete, necesario?
+// molinete
 barrera.wait()
 barrera.signal()
 ```
 
 mi idea es bloquear los procesos 0 a i-1, y despues dejar pasar a los del rango i a n-1, cuando llegue el n-1 debe de desbloquear el molinete asi pasan los de 0 a i-1
+
+# Ejercicio 8
+a) Se tienen 3 procesos A, B y C, se quiere que el orden de ejecucón sea alfabetico, osea A,B,C;
+
+Variables compartidas
+```
+permiso A = sem(1)
+permiso B = sem(0)
+permiso C = sem(0)
+```
+
+codigo A
+```C
+permisoA.wait();
+A();
+permisoB.signal();
+```
+
+codigo B
+```C
+permisoB.wait();
+B();
+permisoC.signal();
+``` 
+
+codigo A
+```C
+permisoC.wait();
+B();
+permisoA.signal();
+```
+
+b) ahora deben ejecutar como BBCA, BBCA
+
+Variables compartidas
+```
+permiso A = sem(0)
+permiso B = sem(1)
+permiso C = sem(0)
+```
+
+codigo A
+```C
+permisoA.wait();
+A();
+permisoB.signal();
+```
+
+codigo B
+```C
+permisoB.wait();
+B();
+B();
+permisoC.signal();
+``` 
+
+codigo A
+```C
+permisoC.wait();
+B();
+permisoA.signal();
+```
+
+c)
+
+Variables compartidas
+```
+permisoA = sem(1);
+retiros = 0
+mutex = sem();
+```
+
+Codigo A:
+```
+permisoA.wait();
+A();
+```
+
+Codigo B:
+```
+if(retiros < 2){
+  B();
+  mutex.wait();
+  retiros = retiros +1;
+  mutex.signal();
+} else{
+  permisoA.signal();
+}
+```
+
+Codigo C:
+```
+if(retiros < 2){
+  C();
+  mutex.wait();
+  retiros = retiros +1;
+  mutex.signal();
+} else{
+  permisoA.signal();
+}
+```
+d) mismo que el de arriba, solo que cambio el codigo de C
+
+Codigo C:
+```
+if(retiros < 2){
+  C();
+  mutex.wait();
+  retiros = retiros +1;
+  mutex.signal();
+  if(retiros < 2){
+    C();
+    mutex.wait();
+    retiros = retiros +1;
+    mutex.signal();
+  }
+} else{
+  permisoA.signal();
+}
+```
+
+Chequear todo este ejercicio
+
+# Ejercicio 9
+todo
+# Ejercicio 10
+todo 
+# Ejericico 11
+todo
+
+# Ejercicio 12
+Variables compartidas:
+```
+barrera = sem(0);
+TerminaronDeImplementar = 0
+mutex = sem(0);
+// asumo que la cantidad de estudiantes n todos la saben tambien
+```
+
+Codigo Estudiante:
+```
+implementarTp();
+mutex.wait();
+TerminaronDeImplementar++
+if(TerminaronDeImplementar == n){
+  barrera.signal(); // o podria hacer barrera signal(n) y sacar el ultimo signal
+}
+mutex.signal();
+
+
+// molinete
+barrera.wait();
+barrera.signal();
+
+experimentar();
+```

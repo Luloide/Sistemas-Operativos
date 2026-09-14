@@ -229,7 +229,26 @@ if(retiros < 2){
 Chequear todo este ejercicio
 
 # Ejercicio 9
-todo
+podriamos hacer lo siguiente, podria crear una barrera, la cual se destraba cuando se ejecutan las ai sentencias de los P procesos. Mas en detalle seria asi
+
+```C
+atomic aiSentenciasEjecutadas = 0
+barrera = sem(0)
+mutex = sem(1)
+\\ n es la cantidad de procesos 
+\\ codigo para un Pi
+ai()
+mutex.wait()
+aiSentenciasEjecutadas++
+if(aiSentenciasEjecutadas == n){
+    barrera.signal(n)
+}
+mutex.signal()
+barrera.wait()
+bi()
+
+``` 
+
 # Ejercicio 10
 todo 
 # Ejericico 11
@@ -260,4 +279,55 @@ barrera.wait();
 barrera.signal();
 
 experimentar();
+```
+
+# Ejercicio 13
+Variables compartidas
+```C
+puedenEntrar = sem(0)
+iniciarlavado = sem(0)
+terminoDeLavar = sem(0)
+lavarropasVacio = sem(0)
+mutex = sem(0)
+mutex2 = sem(0)
+dentroDeLavarropas = 0
+```
+
+Codigo Lavarropas
+```C
+while(1){
+    estoyListo()
+    puedenEntrar.signal(10) // dejo pasar las 10 prendas
+    iniciarlavado.wait()
+    lavar()
+    terminoDeLavado.signal(10) // necesito que pasen las 10 prendas
+    lavarropasVacio.wait()
+}
+
+
+
+```
+
+Codigo Prendas
+```
+puedenPasar.wait()
+mutex.wait()
+dentroDeLavarropas++
+entroAlLavarropas()
+if(dentroDeLavarropas == 10){
+  iniciarlavado.signal()
+  puedenPasar.wait() // no dejo pasar a mas prendas
+}
+mutex.signal()
+
+terminolavado.wait()
+
+mutex2.wait()
+saquenmeDeAqui()
+dentroDeLavarropas--
+if(dentroDeLavarropas == 0){
+  lavarropasVacio.signal()
+}
+mutex2.signal()
+
 ```

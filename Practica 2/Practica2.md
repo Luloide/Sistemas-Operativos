@@ -95,7 +95,25 @@ b) es srtf ya que cuendo llega un proceso con menor rafaja de cpu lo pone a ejec
 queda igual que RCFS porque el quantum es 10 y para SJF queda igual por los ordenes de llegada (y por no ser preemtive)
 
 # Ejercicio 9
+a)
+![](image_2.png)
+turnarround por proceso:
+- p1: 13 - 0 = 13
+- p2: 16 - 5 = 11 
+- p3: 27 - 14 = 13
+- p4: 26 - 15 = 11
+Turnarround promedio = (13 + 11 + 13 + 11) / 4 = (48/4) = 12
 
+b)
+![](image_1.png)
+turnarround por proceso:
+- p1: 8 - 0 = 8
+- p2: 16 - 5 = 11
+- p3: 22 - 14 = 8
+- p4: 27 - 15 = 12
+Turnarround promedio = (8 + 11 + 8 + 12) / 4 = (39/4) = 9.75
+
+c) En el caso de que los procesos sean interactivos conviene usar Round Robin ya que en el caso de quedar pausados 
 # Ejercicio 10
 a)
 ![alt text](image-6.png)
@@ -107,7 +125,7 @@ turnarround por proceso:
 - p1 = 7 - 0 = 7
 - p2 = 6 - 0 = 6
 - p3 = 15 - 0 = 15
-- p1 = 20 - 10 = 10
+- p4 = 20 - 10 = 10
 
 waiting time = turnaround - rafaga de cpu
 
@@ -115,7 +133,7 @@ waiting time por proceso:
 - p1 = 7 - 4 = 3
 - p2 = 6 - 3 = 3
 - p3 = 15 - 8 = 7
-- p1 = 10 - 5 = 5
+- p4 = 10 - 5 = 5
 
 entonces:
 

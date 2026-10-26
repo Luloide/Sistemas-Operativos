@@ -38,18 +38,19 @@ int driver_read(){
 
 # Ejercicio 4
 ```C
-sem = sem(0);
 int handler(){
-    sem.signal();
+    sema_signal(sem);
 }
 int driver_read(){
+    sema_init(sem, 0)
     // cuando recibe la interrupcion numero 7 deberia de poner was pressed en 1
     request_irq(7, handler);
     while(1){
-        sem.wait()
+        sema_wait(sem)
         OUT(BTN_STATUS_1, 0);
         return BTN_PRESSED
     }
+    free_irq(7, handler)
     return IO_OK; 
 }
 ```

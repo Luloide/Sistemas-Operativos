@@ -36,3 +36,78 @@ Entonces, en total se va a desperdiciar un 25% de disco
 c) para guardar 5MB son 5120KB como cada bloque direcciona 4KB deberia acceder a 1280, yo se que 5 de ellos son entradas directas, 1024 bloques cubren las entradas indirectas y el resto (251 bloques) cubre las entradas doblemente indirectas. para las entradas doblemente indirecta necesito los 2 bloques de punteros ( 1  por cada entrada) y para el doblemente indirecta necesito el bloque que direcciona el primer nivel y para el segundo nivel basta con 1 bloque pues solo restan 251 bloques.
 
 Por lo tanto, debo acceder a 1280 + 2 + 2= 1284 bloques.
+
+# Ejercicio 4
+En un sistema ext2 cada inodo tiene 12 punteros directos, 1 single indirect blocks, 1 double indirect block y 1 triple inderect block.
+
+a) 40KB son 10 bloques, estos se van a guardar en los primero 10 punteros directos, por lo tanto tengo que leer solo 10 bloques.
+b) 80KB son 20 bloqyes, los primeros 12 se van a guardar en los punteros directos, los 8 los va a direccionar el single indirect block, osea debo leer los 8 mas el bloque indice. en total tengo que leer 21 bloques.
+
+# Ejercicio 5
+1)
+inodos:
+- de 1 a 11 van a estar entradas directas, como el inodo ya esta cargado en memoria me ahorro la lectura de ir a buscarlo.
+- de 13 a 23 van a estar en el el primer bloque indirecto
+debo leer 9 + 1 (el bloque indice) = 10 accessos
+
+fat: como la fat ya esta cargada leo directamtne los 9 bloques en disco, por lo tanto 9 accesos
+
+2)
+inodos:
+- de 1 a 6 van a estar en entradas directas, como ya esta cargado el inodo, tengo 6 lecturas a disco
+- el bloque 10001 va a estar en el double indirect block, ya que los 3 indirectos simples direccionan desde 13 a 3080
+
+por lo tanto debo leer 7 + 2 (los dos bloques indices) = 9 
+fat: fat cargada, leo los 7 bloques a disco
+
+3)
+Inodos:
+- el 13 lo leo en el primer inderected block
+- e 10000  y 1000000 lo leo en el double inderected block ya que este direcciona los bloques desde 3084 a 1051660
+en total tengo que leer 3 + 1 (bloque indice del simple) + 1 (bloque indice del double) + 2 (los dos bloques indices dentro del double) = 7
+
+fat: leo 3 a disco, fat ya cargada
+
+4)
+Inodos:
+- tanto el bloque 14 como los bloques desde 15 a  50 se encuentran en el primer bloque indirecto, por lo tanto las lecturas va a ser 36 + 1 = 37
+
+Fat: leo directo 36 lecturas
+
+# Ejercicio 6
+a) asuniendo que la fat ya esta cargada tengo la entrada a root, busco en la fat el 1er bloque de la tabla de directorios par hallar la entrada a home, cuando la encuentro bucso enla Fat para hallar aprobar.txt
+Por lo tanto tengo 2 lecturas a disco
+
+b) miro el inodo de root, traigo el primer bloque de entradas y busco la entrada de directorio de ./ pepe.txt, por lo tanto tengo 1 lectura
+
+# Ejercicio 7
+1) se deberia usar inodo ya que se podria usar enlaces simbolicos
+2) usilizar inodos seria lo mejor, ya que sabemos que la tabla de fat tiene a ocupar mucho espacio y a medida que hay mas espacio, crece mas.
+3) conviene inodos ya que si utilizamos la tabla fat, el tamaño maximo de un archivo esta condifionado por como esta construidaa esta
+4) Para este caso conviene el uso de indodos ya que el uso de estos hace que solo traigamos a memoria los que hayamos abierto, en cambio con FAT hay que tener toda la tabla en memoria.
+
+# Ejercicio 8
+TODO
+
+# Ejercicio 9
+todo
+
+# Ejercicio 10
+a)
+```
+struct struct_entrada_directorio{
+      nombre
+      tamaño
+      bloque_inicial
+} 
+```
+b)
+```
+void cargar_archivo(directorios){
+# deberia iterar por los directorios e ir accediendo a cada archivo
+    roottable = root_table()
+    for (int i = 0; i < sizeof(directorios); i++){
+          
+        }
+}
+```

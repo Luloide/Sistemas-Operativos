@@ -22,7 +22,7 @@ a) el probmema radica en los fgets(), al hacer estos utiliza sizeof(user) en vez
 ![](image.png)
 
 
-b) CONSULTAR
+b) Para logearse como admin sin saber la contraseña, cuando nos promptea el nombre ponemos admin y cuando nos pide la password lo que hacemos es escribir la password dos veces, así nos aprovechamos del buffer overflow para pisar la realpass en el stack.
 
 # Ejercicio 5
 TODO

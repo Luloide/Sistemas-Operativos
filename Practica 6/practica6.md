@@ -102,12 +102,136 @@ struct struct_entrada_directorio{
 } 
 ```
 b)
-```
+```C
+list getblocksoffile(entrada){
+    blocks = []
+    current = entrada.bloque_inicial
+    while(current != EOF){
+        blocks.append(current)
+        current = FATentry(current)
+    }
+    return blocks
+}
+
 void cargar_archivo(directorios){
-# deberia iterar por los directorios e ir accediendo a cada archivo
-    roottable = root_table()
-    for (int i = 0; i < sizeof(directorios); i++){
-          
+    currentDir = root_table()
+
+    // en los directorios que me dan voy recorriendo el path hasta llegar al archivo 
+    for(int i = 0; i < sizeof(direcorios); i++){
+        dirToFind = directorios[i]
+        found = 0
+        // leo la tabla de direcciones actual, buscando el dir to find:
+        for(int j = 0; j < sizeof(currentDir); j++){
+            if(strcmp( currentDir[j].nombre, dirToFind) == 0){
+                bloques = getblocksoffile(currentDir[j])
+                raw_data = read_blocks(blocks)
+                // si llegue al iltimo directorio, osea es el archivo, directamtne lo devuelvo
+                if( i == sizeof(direcorios) - 1){
+                    return raw_data
+                }
+                // si es un directorio sigo recorriendo el path 
+                currentDir = parse_directory_entries(raw_data)
+                found = 1
+                break;
+            }
         }
+        if (found == 0){
+            // error no estaba bien el path
+            return -1
+        }
+    }
+    
+```
+# Ejercicio 11
+a)
+```C
+find_file_less(char * dir, int min_bytes, char * arch_nombre){
+    filesfound = []
+    dirToSearch = inode_for_path(dir)
+    dirEntriesPerBloc = sizeof(block) / sizeof(dirEntries)
+    total_blocks = (dirToSearch.size + block_size - 1)/ block_size
+    // por cada bloque que direcciona el inodo, recorro sus dir dirEntries
+    for(int i = 0; i < total_blocks, i++){
+        currentBlockAddress = get_block_address(dirToSearch, i);
+        buffer = sizeof(block) new;
+        currentBlock = read_block(currentBlockAddress, buffer)
+
+        offset = 0
+        while(offset < block_size){ // hago con un while pues la longitud es variable de los dir entries
+            entrie = buffer[offset];
+            if(entrie.inode != 0){ // chequeo que haya algo 
+               name_entrie = extraer_nobmre(entrie)
+              
+                if( name_entrie != "." && name_entrie != ".."){ // ignoro a los . y .. por enunciado
+                   inodo = loadInode(entrie,inode)
+                  
+                   if(inodo.type == directorio){
+                   // recursivamente me fijo adentro
+                        subfiles = find_file_less(nuevo_path, min_bytes, arch_nombre) // le puse nuevo path al path del inodo
+                        filesfound.append(subfiles)
+                       }
+                   
+                   if(nombre_entrie == arch_nombre && inode.size < min_bytes){
+                       filesfound.append(inodo)
+                   }
+                }
+            offset += entrie.record_length
+            }
+    }
+    return filesfound;
 }
 ```
+b) Para guardar esta info, decidi hacer un struct
+```
+struct infoArchivo{
+  tipo
+  lastModif
+  size
+  owner
+}
+```
+me quedaria entonces 
+```C
+find_file_less(char * dir, int min_bytes, char * arch_nombre){
+    filesfound = []
+    dirToSearch = inode_for_path(dir)
+    dirEntriesPerBloc = sizeof(block) / sizeof(dirEntries)
+    total_blocks = (dirToSearch.size + block_size - 1)/ block_size
+    // por cada bloque que direcciona el inodo, recorro sus dir dirEntries
+    for(int i = 0; i < total_blocks, i++){
+        currentBlockAddress = get_block_address(dirToSearch, i);
+        buffer = sizeof(block) new;
+        currentBlock = read_block(currentBlockAddress, buffer)
+
+        offset = 0
+        while(offset < block_size){ // hago con un while pues la longitud es variable de los dir entries
+            entrie = buffer[offset];
+            if(entrie.inode != 0){ // chequeo que haya algo 
+               name_entrie = extraer_nobmre(entrie)
+              
+                if( name_entrie != "." && name_entrie != ".."){ // ignoro a los . y .. por enunciado
+                   inodo = loadInode(entrie,inode)
+
+                   if (es_directorio(inodo)) { // makes sense??
+                       subfiles = find_file_less(nuevo_path, min_bytes, arch_nombre);
+                       filesfound.append_all(subfiles);
+                   }
+                   
+                   if(nombre_entrie == arch_nombre && inode.size < min_bytes){
+                       res = infoArchivo new
+                       res.tipo = entrie.type
+                       res.lastModif = inode.mtime 
+                        res.size = inodo.size 
+                        res.owner = nombre_propretario(inode.uid) 
+                        res.archivio = inode
+                       filesfound.append(res)
+                   }
+                   
+                }
+            offset += entrie.record_length
+            }
+    }
+    return filesfound;
+}
+```
+c) si hay en enlaces simbolicos, podria pasar de que se repitan archivos ya que los enlaces simbolicos crean como un segundo archivo el cual apuntan al que quieren referenciar, podrian haber ciclos

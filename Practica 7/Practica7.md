@@ -22,7 +22,7 @@ a) el probmema radica en los fgets(), al hacer estos utiliza sizeof(user) en vez
 ![](image.png)
 
 
-b) CONSULTAR
+b) Para logearse como admin sin saber la contraseña, cuando nos promptea el nombre ponemos admin y cuando nos pide la password lo que hacemos es escribir la password dos veces, así nos aprovechamos del buffer overflow para pisar la realpass en el stack.
 
 # Ejercicio 5
 TODO
@@ -63,3 +63,60 @@ void wrapper_ls(const char * dir) {
 ```
 
 # Ejercicio 9
+
+# Ejercicio 11
+a) el problema surge de no validar correctamente el imput del usuario, ya que al pasarle a printf el nombre, se podria formatear el string usando por ejemplo %s el cual hace que el input string referencia string pointers que va a buscar al stack haciendo que se pueda acceder a memoria no permitida o que crashee.
+b) El usuario podria controlar el stack y registros usando por ejemplo %x o %p, y acceder a direcciones de memoria usando %n
+c) Es posible, como dije al usar %n puede aceder a algun puntero del stack, tomando este orden de ejecucion podria reescribir alguna llamada del prinf anterior
+d) no, no se soluciona el problema de seguridad, pues la vulnerabilidad se mantiene al poner un exit() justo despues de la linea printf(nombre), la linea vulnerable.
+
+# Ejercicio 12
+No, pues con el printf seguimos manteniendo el mismo problema del ejercicio anterior, al no validar correctamente el input, el nombre podria tener % de formateo, pudiendo acceder a memornia no debida.
+Por otro lado se nos agrega tambien la vulnerabilidad de buffer overflow, ya que al hacer gets(nombre) el ussuario podria escribir mas de 80 bytes, reescribiendo parte del stack si quiere. 
+
+# Ejercicio 13
+todo
+
+# Ejercicio 14
+la linea `gets(leo)` tiene la vunerabilidad de buffer overflow, con lo cual podria poner como input algo mayor a 80 y reescribir el stack, con la idea de sobreescribir la direccion de memoria donde el sistema operativo registra el punteo al handler de excepciones, asi cuando ocurre una excepcion al haber sobreescrito el puntero al handler el sistema redirige automaticamente el flujo de ejecucion hacia el puntero que escribi, sin necesidad de que la funcion leoysalgo ejecute un ret clasico. 
+
+# Ejercicio 15
+1. Para poder ejecutar la linea `usuario_habilitado("/etc/shadow", nombre_usuario, imprimir)` se debe de poder leer el archivo "/text/shadow" por lo cual se necesita tener el bit de SUID (set user id) de root para hacerlo.  
+2. 
+  - Al usra sbprintf tenemos una vulnetadbilida de format string, ya que al pasarle directamente el valor imprimir, sin chequear previamente que no tenga % que generen un formateo que reescriba cosas.
+  - al usar malloc(tam)imprimir+5 * sizeof(chr) y el uso de sprintf si el parametro esta mal controlado puede dar problemas de buffer overflow. 
+3.
+- para la primera vulnerabilidad podria pasarle por imprimir como "%n%n" a ver si puedo escribir algo en la pila.
+- para la segunda vulnerabilidad podria pasar un parametro imprimir mas grande que tam_imprimir genera un buffer overflow
+
+4. Los tres requisitos fundamenteales de la seguraidad de la informacion son:
+- confidencialidad
+- disponibilidad
+- integridad
+
+la vulnerabilidad de escalado de privilegios compromete la condifencialidad ya que permite acesso para sujetos no autorizados y la vulnerabilidad de buffer overflow compromente la integridad ya que podria reescribir datos y disponibilidad ya que podria acceder oportunamente a informacion
+
+5.
+Para lo que refiere a escalado de privilejio, lo mejor es aplicar el principio del minimo privilejio: por lo cual despues de obtener la contraseña, le bajo los privilegios a usuario
+Para el buffer overflow podria agregar un chequeo de tamanos entre el imprimir y el tam_imprimir
+```C
+void imprimir_habilitado(const char *nombre_usuario, const char* clave,const char * imprimir, int tam_imprimir) { 
+    if(strlen(imprimir) != tam_imprimir){
+      return -1
+    }
+    char *cmd = malloc(tam_imprimir+5 * sizeof(char));
+    if (cmd == NULL)
+      exit(1);
+    setuid(0)
+    if (usuario_habilitado("/etc/shadow", nombre_usuario, clave)) {
+        setuid(getuid()); // bajo los privilegios 
+      snprintf(cmd, tam_imprimir+4, "echo %s", imprimir);
+      system(cmd);
+    } else {
+        setuid(getuid())
+      printf("El usuario o clave indicados son incorrectos.");
+      assert(-1);
+      }
+}
+```
+# Ejercicio 16

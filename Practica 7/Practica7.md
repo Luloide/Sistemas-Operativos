@@ -120,3 +120,91 @@ void imprimir_habilitado(const char *nombre_usuario, const char* clave,const cha
 }
 ```
 # Ejercicio 16
+El programa pide a un usuario que ingrese el largo deseado para su clave, construye dinámicamente un format string para scanf en función de ese largo, lee la clave con ese formato, y valida el par usuario/clave mediante una función externa. Si la validación es exitosa, main abre una shell de bash. Antes de pedir la clave, el proceso ya se eleva a root con setuid(0).
+
+Variables:
+
+- fmt[8]: array donde se arma el format string. Arranca como "%", luego en fmt[1..l] se copian los dígitos que tipeó el usuario, y al final se le pegan 's' y '\0', quedando algo como "%260s\0".
+- l: cantidad de dígitos que el usuario tipeó como largo (entre 1 y 4, porque scanf(" %4s", fmt+1) lee como máximo 4 caracteres).
+- max_size: unsigned char (1 byte, rango 0–255) que resulta de convertir con atoi el string de dígitos tipeado por el usuario.
+- clave[max_size+1]: buffer en el stack (VLA, tamaño variable en tiempo de ejecución) donde se guarda la clave ingresada.
+
+Condiciones para que se ejecute completamente: que clave_es_valida esté linkeada (es extern), que el binario tenga el bit SUID activado y pertenezca a root (para que setuid(0) tenga efecto real), y que se lo invoque pasando un nombre de usuario como argv[1].
+
+Vector de ataque: el usuario controla tanto el “largo declarado” como el contenido de la clave, y el programa usa esos dos valores de forma inconsistente entre sí para dimensionar el buffer y para limitar la lectura, lo cual permite desbordar el stack.
+
+Vulnerabilidades involucradas: 
+
+a) Integer Overflow (truncamiento).
+max_size es unsigned char (0–255), pero el usuario puede tipear hasta 4 dígitos (hasta 9999). Si el valor ingresado es ≥ 256, se trunca módulo 256:
+
+atoi("255") = 255 → cabe exacto, max_size = 255.
+atoi("256") = 256 → 256 mod 256 = 0 → max_size = 0.
+atoi("300") = 300 → 300 mod 256 = 44 → max_size = 44.
+
+El punto de quiebre está en 256
+
+b) Buffer Overflow (stack-based), consecuencia directa de (a).
+El buffer clave se dimensiona con el valor truncado (max_size), pero el scanf(fmt, clave) usa como límite el string original sin truncar que tipeó el usuario (porque fmt se construye con los caracteres crudos, no con max_size). Ejemplo: si se ingresa 256, max_size = 0 → clave tiene 1 byte, pero fmt = "%256s" le permite a scanf escribir hasta 256 bytes ahí. El resultado es un desborde del stack, capaz de pisar la dirección de retorno guardada.
+
+c) Format String.
+El contenido de fmt+1 proviene directamente del input del usuario sin validar que sean solo dígitos. Esto significa que el especificador de formato usado por scanf está parcialmente bajo control del atacante, lo cual en el peor caso habilita primitivas de lectura/escritura arbitraria de memoria más allá del simple desborde de clave.
+
+d) Escalado de privilegios, como impacto final de explotar (a)+(b)+(c) combinado con el uso incorrecto de setuid(0).
+
+Un detalle crítico que hace el ataque más directo: setuid(0) se ejecuta antes de pedir la clave, de forma incondicional. Esto significa que el proceso ya es root en el momento del overflow. El atacante entonces no necesita hacer que clave_es_valida devuelva true: le alcanza con pisar la dirección de retorno de validar_clave_para_usuario, para que al retornar el programa salte directamente al bloque de main que ejecuta system("/bin/bash"), saltándose por completo el if(es_valida).
+
+Payload:
+
+- Largo declarado: un número N ≥ 256 tal que max_size = N mod 256 dé un valor chico (por ejemplo N = 260 → max_size = 4 → clave[5], un buffer de apenas 5 bytes).
+
+- Clave ingresada: una cadena de N bytes (el scanf acepta hasta N, porque fmt = "%260s"), compuesta por:
+    - padding (relleno) hasta completar la distancia exacta entre el inicio de clave y la dirección de retorno guardada en el stack, seguido de la dirección de memoria de la instrucción que invoca system("/bin/bash") dentro de main.
+
+De dónde sale la dirección necesaria: no se inventa ni se “adivina”. Como el atacante tiene acceso local al binario SUID vulnerable, puede desensamblarlo con objdump -d o gdb para localizar la dirección exacta del call system. La distancia exacta entre clave y la dirección de retorno tampoco es un offset fijo de compilación (porque clave es un VLA, su ubicación depende de max_size en runtime), así que también se determina empíricamente poniendo un breakpoint con gdb y observando el layout del stack en ese momento.
+
+Impacto según los tres principios de seguridad de la información
+
+- Integridad: se pierde de forma directa, por el buffer overflow en sí: se sobrescribe memoria del proceso (la dirección de retorno) que no debería ser modificable desde afuera del programa.
+
+- Confidencialidad: se pierde como consecuencia de escalar a root. Con una shell de root, el atacante puede leer cualquier archivo del sistema, sin importar los permisos originales.
+
+- Disponibilidad: también se pierde como consecuencia de tener una shell con privilegios de root: desde ahí se pueden borrar binarios del sistema, detener servicios, llenar el disco o lanzar una fork bomb. No es el overflow en sí lo que compromete la disponibilidad, sino lo que permite hacer después tener privilegios de rootUna forma de mitigar estas vulnerabilidades seria la siguiente:
+
+```C
+extern bool clave_es_valida(char* usuario, char* clave);
+bool validar_clave_para_usuario(char *usuario){
+    int largo;
+    printf("Ingrese un largo para la clave: ");
+        if (scanf("%d", &largo) != 1 || largo <= 0 || largo > MAX_CLAVE) {
+            fprintf(stderr, "Largo invalido\n");
+            return false;
+        }
+    char clave[MAX_CLAVE + 1];   // buffer fijo, no VLA
+    if (fgets(clave, largo + 1, stdin) == NULL) {
+        return false;
+    }
+    clave[strcspn(clave, "\n")] = '\0';  // saco el \n si quedó
+
+    return clave_es_valida(usuario, clave) 
+}
+int main(int argc, char **argv){
+    
+    bool es_valida = validar_clave_para_usuario(argv[1]);
+    if(es_valida) { 
+        setuid(0); // estable
+        system("/bin/bash");
+    } else {
+        setUid(get_uid());
+        exit(EXIT_FAILURE);
+        }
+    }
+```
+Mitigaciones a nivel de sistema operativo
+- Stack Canaries: detectarían que se pisó la zona entre clave y la dirección de retorno, abortando el programa antes de ejecutar el return secuestrado (*** stack smashing detected ***). Aclaración: si la vulnerabilidad de format string permitiera una escritura arbitraria no secuencial (tipo %n en un punto de memoria elegido), el atacante podría en teoría esquivar el canary escribiendo directamente la dirección de retorno sin pasar por encima de él.
+
+- DEP/NX: en este caso no alcanza por sí solo. El ataque no inyecta shellcode nuevo en el stack: reutiliza código legítimo que ya es ejecutable dentro del propio binario (system("/bin/bash")), por lo que DEP no lo frena.
+ASLR + PIE: es la mitigación más efectiva en este escenario. Si el binario se compila como Position Independent Executable y el sistema tiene ASLR activo, la dirección de la instrucción que llama a system cambia en cada ejecución, impidiendo que el atacante la hardcodee en el payload sin antes conseguir, por otro medio, un leak que revele la base de carga del binario.
+
+- Principio de mínimo privilegio en permisos: en lugar de otorgar SUID root completo, podría usarse un mecanismo más granular (por ejemplo Linux capabilities) si el programa solo necesita un privilegio puntual, reduciendo el impacto de una eventual explotación exitosa.
+# Ejercicio 17

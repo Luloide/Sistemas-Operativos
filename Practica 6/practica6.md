@@ -113,33 +113,36 @@ list getblocksoffile(entrada){
     return blocks
 }
 
-void cargar_archivo(directorios){
-    currentDir = root_table()
-
-    // en los directorios que me dan voy recorriendo el path hasta llegar al archivo 
-    for(int i = 0; i < sizeof(direcorios); i++){
-        dirToFind = directorios[i]
-        found = 0
-        // leo la tabla de direcciones actual, buscando el dir to find:
-        for(int j = 0; j < sizeof(currentDir); j++){
-            if(strcmp( currentDir[j].nombre, dirToFind) == 0){
-                bloques = getblocksoffile(currentDir[j])
-                raw_data = read_blocks(blocks)
-                // si llegue al iltimo directorio, osea es el archivo, directamtne lo devuelvo
-                if( i == sizeof(direcorios) - 1){
-                    return raw_data
-                }
-                // si es un directorio sigo recorriendo el path 
-                currentDir = parse_directory_entries(raw_data)
-                found = 1
+int cargar_archivo(directorios){
+    uint8_t *raw_data = root_table();
+    struct_entrada_directorio *encontrada = NULL;
+    
+    for(int i = 0; i < sizeof(directorios); i++){
+        // itero por cada entrada del path, buscando una a una
+        subdirectorios = parse_directory_entries(raw_data);
+        // busco el dirActual actual dentro de los subdirectorios
+        encontrada = NULL;
+        for(int j = 0; j < sizeof(subdirectorios); j++){
+            // eventualmente lo voy a encontrar pues la ruta existe
+            if(strcmp(directorios[i], subdirectorios[j].nombre) == 0){
+                encontrada = &subdirectorios[j];
                 break;
             }
         }
-        if (found == 0){
-            // error no estaba bien el path
-            return -1
+        
+        if (encontrada == NULL) {return NULL} // la ruta no existe
+
+        
+        list bloques = getblocksoffile(encontrada);
+        raw_data = read_blocks(bloques);
         }
-    }
+
+    // me resta copiar los datos usados de los bloques que tengo
+    uint8_t *resultado = malloc(encontrada->tamanio);
+    memcpy(resultado, raw_data, encontrada->tamanio);
+    free(raw_data);
+    return resultado;
+}
     
 ```
 # Ejercicio 11

@@ -208,3 +208,31 @@ ASLR + PIE: es la mitigación más efectiva en este escenario. Si el binario se 
 
 - Principio de mínimo privilegio en permisos: en lugar de otorgar SUID root completo, podría usarse un mecanismo más granular (por ejemplo Linux capabilities) si el programa solo necesita un privilegio puntual, reduciendo el impacto de una eventual explotación exitosa.
 # Ejercicio 17
+
+```C
+char MAX_SIZE = 127;
+unsigned char buffer[128];
+char *format = "%s %d %s\n";
+
+char* algo_asi_si(char *cadena){
+    scanf("%127s", buffer);
+    printf(format, buffer, MAX_SIZE, cadena);
+    return cadena;
+}
+
+char* algo_asi_no(char *cadena){
+    if(strlen(cadena) > MAX_SIZE) exit(EXIT_FAILURE);
+    sprintf(buffer, format, "echo" , atoi(cadena), "asi si?\n");
+    system(buffer);
+    return cadena;
+}
+
+int main(int argc, char **argv){
+    setuid(0);
+    printf(algo_asi_no(algo_asi_si(argv[1])));
+}
+```
+
+Vulnerabilidades:
+- Escalada de privilegio: con `setuid(0)` se le esta dando permisos de root, sin ningun sentido.
+- Format string: no hay control sobre el input del usuario, puede poner cualquier caracter y ademas no se controla a cadena
